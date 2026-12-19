@@ -1,5 +1,5 @@
 import type { Routine, RoutineItem } from '../../api/types';
-import { isComplete, routineSummary, withCheck } from '../routine';
+import { isComplete, routineSummary, screensOffTime, withCheck } from '../routine';
 
 const item = (id: string, over: Partial<RoutineItem> = {}): RoutineItem => ({
   id,
@@ -70,4 +70,13 @@ test('a step count ticks steps at the target and keeps a manual tick below it', 
   expect(manual.items[0]).toMatchObject({ value: 3000, done: true, auto: false });
   const recount = withCheck(counted, 'steps', { value: 7000 }); // a watch never counts down, but a manual fix might
   expect(recount.items[0]).toMatchObject({ done: false, auto: false });
+});
+
+describe('screensOffTime', () => {
+  it('is one hour before bed, wrapping around midnight', () => {
+    expect(screensOffTime('04:00', 8)).toBe('19:00');
+    expect(screensOffTime('07:30', 7.5)).toBe('23:00');
+    expect(screensOffTime('08:00', 8)).toBe('23:00');
+    expect(screensOffTime('09:00', 8)).toBe('00:00');
+  });
 });

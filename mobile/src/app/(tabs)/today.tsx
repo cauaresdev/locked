@@ -5,6 +5,7 @@ import { Animated, RefreshControl, ScrollView, StyleSheet, View } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../../api/client';
+import { openBatcomputer } from '../../batcomputer';
 import type { ArmorLoad, Block, Routine, Session, StrengthEntry, Weight } from '../../api/types';
 import { ExerciseThumb, sessionCover } from '../../components/ExerciseDemo';
 import { ON_PHOTO, ON_PHOTO_MUTED, PhotoCover } from '../../components/PhotoCover';
@@ -20,6 +21,7 @@ import {
   Divider,
   FadeIn,
   Field,
+  ListRow,
   Panel,
   ProgressBar,
   Row,
@@ -376,8 +378,17 @@ export default function Today() {
                   <T variant="label" numberOfLines={1}>{hasScore ? LEVEL_SHORT[r.level] : 'Registrar dados'}</T>
                   <ProgressBar value={hasScore ? r.score / 100 : 0} color={hasScore ? levelColor[r.level] : colors.textFaint} />
                 </Tile>
-                {routine && <RoutineTile routine={routine} onPress={() => router.navigate('/routine')} />}
+                {routine && <RoutineTile routine={routine} onPress={() => openBatcomputer('routine')} />}
               </Row>
+              {athlete && (
+                <ListRow
+                  title="Early Bird"
+                  caption={athlete.early_bird_enabled
+                    ? `Alarme às ${athlete.wake_time} · cardio em jejum com a cinta`
+                    : 'Alarme desligado · configure o despertar e o cardio em jejum'}
+                  onPress={() => router.navigate('/early-bird')}
+                />
+              )}
             </FadeIn>
 
             {readinessShown && (
@@ -883,7 +894,7 @@ function RoutineTile({ routine, onPress }: { routine: Routine; onPress: () => vo
   const color = routine.complete ? colors.success : colors.accent;
   return (
     <Tile label="Rotina" onPress={onPress}
-      accessibilityLabel={`Rotina: ${routine.done} de ${routine.total} hábitos. ${routineSummary(routine).headline}`}>
+      accessibilityLabel={`Rotina: ${routine.done} de ${routine.total} hábitos. ${routineSummary(routine).headline}. Abre no Batcomputer`}>
       <Row style={{ alignItems: 'baseline', gap: 2 }}>
         <CountUp value={routine.done} color={routine.complete ? colors.success : undefined} />
         <T variant="label">/{routine.total}</T>

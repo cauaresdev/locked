@@ -385,11 +385,12 @@ export function setTimeBudget(day: string, minutes: number | null): void {
   else Storage.setItemSync(BUDGET_KEY, JSON.stringify({ day, minutes }));
 }
 
-export function routineRemindersEnabled(): boolean {
+/** The Sunday review reminder. Same key as the old routine reminders, so whoever had them keeps this one. */
+export function reviewReminderEnabled(): boolean {
   return Storage.getItemSync(REMINDERS_KEY) === '1';
 }
 
-export function setRoutineRemindersEnabled(on: boolean): void {
+export function setReviewReminderEnabled(on: boolean): void {
   Storage.setItemSync(REMINDERS_KEY, on ? '1' : '0');
 }
 

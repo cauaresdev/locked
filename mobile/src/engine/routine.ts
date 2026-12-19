@@ -43,3 +43,10 @@ export function routineSummary(r: Routine): { headline: string; remaining: numbe
   if (r.complete) return { headline: 'Dia cumprido. Feche o resto se der.', remaining: 0 };
   return { headline: `Faltam ${needed} para cumprir o dia`, remaining: needed };
 }
+
+/** Screens off, one hour before bed (same rule as the server's routine.screens_off_time). */
+export function screensOffTime(wakeTime: string, sleepTargetHours: number): string {
+  const [h, m] = wakeTime.split(':').map(Number);
+  const t = ((Math.round(h * 60 + m - sleepTargetHours * 60 - 60) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+}

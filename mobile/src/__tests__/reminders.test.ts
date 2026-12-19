@@ -2,7 +2,7 @@ jest.mock('expo-notifications', () => ({}));
 
 /* eslint-disable import/first */
 import { parseTime } from '../engine/format';
-import { shouldSoundLateEnd, trainingReminderPlan } from '../notifications';
+import { reviewReminderTime, shouldSoundLateEnd, trainingReminderPlan } from '../notifications';
 /* eslint-enable import/first */
 
 const day = (d: string, training = true) =>
@@ -44,5 +44,12 @@ describe('a rest noticed late', () => {
 
   test('beeps in the app when no alert could be scheduled', async () => {
     expect(await shouldSoundLateEnd(null)).toBe(true);
+  });
+});
+
+describe('reviewReminderTime', () => {
+  it('comes 90 min before screens off, across midnight too', () => {
+    expect(reviewReminderTime('19:00')).toEqual({ hour: 17, minute: 30 });
+    expect(reviewReminderTime('00:30')).toEqual({ hour: 23, minute: 0 });
   });
 });

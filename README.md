@@ -4,12 +4,13 @@ Implementação do protocolo **Joint-Friendly Heavy Chaos** (preparação BvS) +
 **Six Pack Diet Plan (Rehan Jalali)**, com programas montados para academias de máquinas, uma rotina diária de
 saúde no estilo da preparação do Batman e integração de wearables.
 
-No app: **Hoje** (treino do dia, rotina e prontidão), **Rotina** (hábitos do dia e Early Bird), **Nutrição**,
-**Progresso** e **Perfil**.
+No app: **Hoje** (treino do dia, prontidão, resumo da rotina e Early Bird), **Nutrição**, **Progresso** e **Perfil**.
+A rotina do dia (hábitos, água, mobilidade guiada e seus lembretes) fica no **Batcomputer** (`batcomputer/`).
 
 ```
-backend/   FastAPI + SQLAlchemy + Alembic — motor de regras, nutrição, telemetria, API autenticada
-mobile/    Expo SDK 57 (React Native + TypeScript) — app offline-first
+backend/      FastAPI + SQLAlchemy + Alembic — motor de regras, nutrição, telemetria, API autenticada
+mobile/       Expo SDK 57 (React Native + TypeScript) — app offline-first (Kinetic)
+batcomputer/  Expo SDK 57 — hub do dia, lê o mesmo backend (ver batcomputer/README.md)
 ```
 
 ## Módulos
@@ -59,7 +60,10 @@ mobile/    Expo SDK 57 (React Native + TypeScript) — app offline-first
   - Garmin, Oura e Whoop entram pela sincronização do app do fabricante com o Health / Health Connect.
 - **Telemetria:** tabela `telemetry_samples`, que vira hypertable TimescaleDB quando o Postgres tem a extensão (migração 0002) e é comprimida depois de 7 dias (migração 0004). Na mesma rota ficam o resumo por zona, as kcal e a potência.
 
-### Rotina Batfleck (`knightfall/routine.py`, aba Rotina)
+### Rotina Batfleck (`knightfall/routine.py`; a tela fica no Batcomputer)
+- **Onde:** a tela saiu do Kinetic e foi para o Batcomputer, que usa o mesmo backend. No Kinetic ficam o card da
+  rotina em Hoje (abre o Batcomputer), o Early Bird (aberto por Hoje) e o lembrete da revisão da semana no domingo
+  (Progresso). Os passos do relógio continuam subindo pelo Kinetic, ao abrir Hoje.
 - Hábitos do dia em três partes: **manhã** (sono da noite, acordar no horário, 500 ml de água, cardio em jejum, sol,
   banho frio opcional), **dia** (água, treino, suplementos, passos) e **noite** (mobilidade, desacelerar opcional,
   telas desligadas, cama no horário).
@@ -70,17 +74,30 @@ mobile/    Expo SDK 57 (React Native + TypeScript) — app offline-first
 - **Horários:** cama = acordar − meta de sono (6–10 h, padrão 8 h); telas desligadas 1 h antes.
 - **Dia cumprido** com 80% dos hábitos; sequência e recorde dos últimos 60 dias. Só os últimos 7 dias podem ser
   editados.
-- **Lembretes locais:** água 3 vezes entre acordar e a hora das telas, telas desligadas e hora de dormir.
-- **Mobilidade e respiração guiadas:** 4 exercícios de 2 min e respiração 4-7-8 (~9 min), com voz a cada troca e tela acesa; ao terminar, marca a mobilidade na rotina (`engine/guided.ts`).
-- Itens opcionais ligam e desligam em Rotina › Personalizar (`routine_items`); sono, água e treino são fixos.
+- **Lembretes locais (Batcomputer):** água 3 vezes entre acordar e a hora das telas, telas desligadas e hora de dormir. Ao abrir, o Kinetic apaga os lembretes antigos que ele mesmo agendava.
+- **Mobilidade e respiração guiadas (Batcomputer):** 4 exercícios de 2 min e respiração 4-7-8 (~9 min), com voz a cada troca e tela acesa; ao terminar, marca a mobilidade na rotina (`batcomputer/src/engine/guided.ts`).
+- Itens opcionais ligam e desligam em Rotina › Personalizar no Batcomputer (`routine_items`); sono, água e treino são fixos.
 - API: `GET /athletes/{id}/routine/{dia}` e `PUT /athletes/{id}/routine/{dia}/items/{item}` (`done` ou, para a água,
   `value` em ml). Tabela `routine_checks` (migração 0007).
+
+### Batcomputer (`knightfall/command.py`, `api/routes_command.py`)
+- Dados próprios do app Batcomputer, na mesma conta: blocos fixos da semana (`command_fixed_blocks`), blocos do
+  dia com resultado e motivo (`command_blocks`), regras "Se X, então Y" com contagem de uso (`command_rules`),
+  checklist do Modo Missão (`command_settings`, nulo = a lista padrão) e o fechamento do dia com as 3 prioridades
+  do dia seguinte (`command_debriefs`). Migração 0012.
+- O servidor guarda, valida e soma (planejado × executado); o encaixe dos blocos nas janelas livres é feito no app,
+  que funciona sem internet. Ids gerados no app, então reenvios caem na mesma linha.
+- Rotas: `GET /athletes/{id}/command/{dia}`, `PUT|DELETE /athletes/{id}/command/blocks/{bloco}`,
+  `GET|PUT /athletes/{id}/command-fixed-blocks`, `GET|PUT /athletes/{id}/command-rules`,
+  `POST /athletes/{id}/command-rules/{regra}/use`, `PUT /athletes/{id}/command-checklist`,
+  `PUT /athletes/{id}/command/{dia}/debrief` e `GET /athletes/{id}/command-history`.
+- Entram na exportação e na exclusão da conta (LGPD).
 
 ### Gotham Early Bird (`knightfall/early_bird.py`)
 - Alarme diário via notificação local, com som próprio e canal Android de importância máxima.
 - O check-in "acordei" abre uma janela de 30 min. Dentro dela é preciso acumular 20 min com FC entre 70% e 80% da FC máx. (alvo de ~75%), medida pela cinta.
 - O servidor valida a janela e calcula a sequência de dias cumpridos (uma janela de hoje que fechou sem os 20 min zera a sequência na hora).
-- No app, abre pela aba Rotina; a voz avisa quando você entra, sai acima ou fica abaixo da zona.
+- No app, abre por Hoje (ou pelo Batcomputer); a voz avisa quando você entra, sai acima ou fica abaixo da zona.
 
 ### Conta e segurança
 - **Login:** e-mail e senha (hash scrypt, sem dependências extras). O token opaco é guardado só como hash, vale 90 dias e o logout o revoga.
@@ -113,7 +130,7 @@ Toda sigla aparece com o significado onde é exibida (ex.: "esforço 8/10 (RPE)"
 ```bash
 cd backend
 python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
-.venv/bin/pytest                                   # 259 testes (SQLite)
+.venv/bin/pytest                                   # 287 testes (SQLite)
 KNIGHTFALL_TEST_DATABASE_URL=postgresql+psycopg://... .venv/bin/pytest   # os mesmos, num Postgres
 .venv/bin/ruff check knightfall tests
 .venv/bin/uvicorn knightfall.api:app --reload --host 0.0.0.0
@@ -133,7 +150,7 @@ O app usa módulos nativos (BLE, HealthKit, Health Connect, câmera), então **n
 cd mobile
 npm install
 EXPO_PUBLIC_API_URL=http://<ip-da-máquina>:8000 npx expo run:android   # ou run:ios (macOS + Xcode)
-npm test                                                                # 68 testes da lógica pura
+npm test                                                                # 97 testes da lógica pura
 npm run typecheck
 npm run lint
 ```
