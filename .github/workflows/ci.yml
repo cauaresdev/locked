@@ -29,7 +29,7 @@ jobs:
         run: |
           python -m knightfall.openapi > /tmp/openapi.json
           diff -u ../mobile/src/api/openapi.json /tmp/openapi.json \
-            || (echo "::error::Run: python -m knightfall.openapi > mobile/src/api/openapi.json && npm run gen:api"; exit 1)
+            || (echo "::error::Run: python -m knightfall.openapi > mobile/src/api/openapi.json, then npm run gen:api in mobile/ and batcomputer/"; exit 1)
 
   backend-postgres:
     # Same image as docker-compose: exercises the TimescaleDB migrations too.
@@ -91,6 +91,25 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - name: Generated API types match the schema
+        run: npm run gen:api && git diff --exit-code src/api/schema.ts
+      - run: npm run typecheck
+      - run: npm test -- --ci
+
+  batcomputer:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: batcomputer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: batcomputer/package-lock.json
       - run: npm ci
       - run: npm run lint
       - name: Generated API types match the schema
