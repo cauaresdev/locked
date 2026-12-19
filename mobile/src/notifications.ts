@@ -205,10 +205,12 @@ export async function cancelEarlyBird(): Promise<void> {
   await Notifications.cancelScheduledNotificationAsync(ALARM_ID).catch(() => {});
 }
 
-// --- Batfleck routine reminders ---------------------------------------------------
+// --- Sunday review and the routine reminders that moved ------------------------------
+// Water, screens-off and bedtime reminders now belong to Batcomputer, with the routine. Kinetic keeps
+// only the Sunday reminder for the week's review on Progresso.
 
-const ROUTINE_CHANNEL = 'routine_v1';
-const ROUTINE_IDS = ['routine-water-1', 'routine-water-2', 'routine-water-3', 'routine-screens', 'routine-bed'];
+const ROUTINE_CHANNEL = 'routine_v1'; // kept: training reminders use it, and Android channels persist
+const LEGACY_ROUTINE_IDS = ['routine-water-1', 'routine-water-2', 'routine-water-3', 'routine-screens', 'routine-bed'];
 const REVIEW_ID = 'routine-review';
 const SUNDAY = 1; // expo-notifications weekdays: 1 = Sunday
 const REVIEW_BEFORE_SCREENS_MIN = 90;
@@ -226,58 +228,40 @@ function minutesOf(hhmm: string): number {
   return h * 60 + m;
 }
 
-/** Daily reminders: water three times between waking and screens-off, then screens off and bedtime. */
-export function routineReminderTimes(wake: string, screensOff: string, bedtime: string) {
-  const start = minutesOf(wake);
-  let end = minutesOf(screensOff);
-  if (end <= start) end += 24 * 60;
-  const span = end - start;
-  const at = (m: number) => {
-    const t = Math.round(m) % (24 * 60);
-    return { hour: Math.floor(t / 60), minute: t % 60 };
-  };
-  return [
-    { id: ROUTINE_IDS[0], ...at(start + span * 0.25), title: 'Água', body: 'Meio litro agora. A meta do dia está na aba Rotina.' },
-    { id: ROUTINE_IDS[1], ...at(start + span * 0.5), title: 'Água', body: 'Metade do dia: confira quanto falta da meta.' },
-    { id: ROUTINE_IDS[2], ...at(start + span * 0.75), title: 'Água', body: 'Última rodada antes da noite.' },
-    { id: ROUTINE_IDS[3], ...at(end), title: 'Telas desligadas', body: 'Uma hora para dormir. Celular fora do quarto.' },
-    { id: ROUTINE_IDS[4], ...at(minutesOf(bedtime)), title: 'Hora de dormir', body: `Na cama agora para acordar às ${wake}.` },
-  ];
+/** The Sunday review time: 90 min before screens off. */
+export function reviewReminderTime(screensOff: string): { hour: number; minute: number } {
+  const t = (((minutesOf(screensOff) - REVIEW_BEFORE_SCREENS_MIN) % 1440) + 1440) % 1440;
+  return { hour: Math.floor(t / 60), minute: t % 60 };
 }
 
-/** Returns false when notification permission is denied. */
-export async function scheduleRoutineReminders(wake: string, screensOff: string, bedtime: string): Promise<boolean> {
+/** Sunday, before the evening wind-down: the week's review is ready on Progresso. False without permission. */
+export async function scheduleWeeklyReview(screensOff: string, prompt = true): Promise<boolean> {
   await ensureRoutineChannel();
-  const perm = await Notifications.requestPermissionsAsync();
+  const perm = prompt ? await Notifications.requestPermissionsAsync() : await Notifications.getPermissionsAsync();
   if (!perm.granted) return false;
-  await cancelRoutineReminders();
-  for (const r of routineReminderTimes(wake, screensOff, bedtime)) {
-    await Notifications.scheduleNotificationAsync({
-      identifier: r.id,
-      content: { title: r.title, body: r.body, data: { route: '/routine' } },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DAILY,
-        hour: r.hour,
-        minute: r.minute,
-        channelId: ROUTINE_CHANNEL,
-      },
-    });
-  }
-  // Sunday, before the evening wind-down: the week's review is ready on Progresso.
-  const t = (((minutesOf(screensOff) - REVIEW_BEFORE_SCREENS_MIN) % 1440) + 1440) % 1440;
+  const { hour, minute } = reviewReminderTime(screensOff);
   await Notifications.scheduleNotificationAsync({
     identifier: REVIEW_ID,
     content: { title: 'Revisão da semana', body: 'Treinos, sono, peso e o que ajustar na próxima semana.',
       data: { route: '/progress' } },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday: SUNDAY, hour: Math.floor(t / 60),
-      minute: t % 60, channelId: ROUTINE_CHANNEL },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday: SUNDAY, hour, minute,
+      channelId: ROUTINE_CHANNEL },
   });
   return true;
 }
 
+export async function cancelWeeklyReview(): Promise<void> {
+  await Notifications.cancelScheduledNotificationAsync(REVIEW_ID).catch(() => {});
+}
+
+/** The daily routine reminders this app used to schedule: Batcomputer owns them now. Safe to repeat. */
+export async function cancelLegacyRoutineReminders(): Promise<void> {
+  await Promise.all(LEGACY_ROUTINE_IDS.map((id) => Notifications.cancelScheduledNotificationAsync(id).catch(() => {})));
+}
+
+/** Everything routine-related this app may have scheduled (sign-out, another account). */
 export async function cancelRoutineReminders(): Promise<void> {
-  await Promise.all([...ROUTINE_IDS, REVIEW_ID].map((id) =>
-    Notifications.cancelScheduledNotificationAsync(id).catch(() => {})));
+  await Promise.all([cancelLegacyRoutineReminders(), cancelWeeklyReview()]);
 }
 
 // --- training-day reminders ---------------------------------------------------------

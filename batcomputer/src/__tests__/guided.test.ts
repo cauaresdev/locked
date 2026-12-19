@@ -1,4 +1,4 @@
-import { EVENING_ROUTINE, positionAt, totalSeconds } from '../guided';
+import { EVENING_ROUTINE, positionAt, totalSeconds } from '../engine/guided';
 
 test('the evening routine is about ten minutes', () => {
   expect(totalSeconds(EVENING_ROUTINE)).toBe(4 * 120 + 4 * 19);

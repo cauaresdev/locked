@@ -7,11 +7,20 @@ import { api } from '../../api/client';
 import type { Progress, ReadinessLevel } from '../../api/types';
 import { BarChart, ChartCard, LineChart, StatTile, type Bar } from '../../components/charts';
 import { MeasurementsCard } from '../../components/Measurements';
-import { Badge, Chip, FadeIn, Panel, Row, ScreenHeader, Skeleton, T } from '../../components/ui';
+import { Badge, Button, Chip, FadeIn, Panel, Row, ScreenHeader, Skeleton, T } from '../../components/ui';
 import { shortDay } from '../../engine/chart';
 import { decimal, formatKgM, isoDay } from '../../engine/format';
 import { weeklyReview, type Goal } from '../../engine/review';
-import { cachedRoutine, storedAthlete, storedProgressReport, storeProgressReport } from '../../storage/db';
+import { screensOffTime } from '../../engine/routine';
+import { cancelWeeklyReview, reviewReminderTime, scheduleWeeklyReview } from '../../notifications';
+import {
+  cachedRoutine,
+  reviewReminderEnabled,
+  setReviewReminderEnabled,
+  storedAthlete,
+  storedProgressReport,
+  storeProgressReport,
+} from '../../storage/db';
 import { colors, levelColor, radius, space, themed } from '../../theme';
 
 const RANGES = [30, 60, 90] as const;
@@ -123,7 +132,24 @@ export default function ProgressScreen() {
 /** The last 7 days in a few numbers and at most three things to change. */
 function ReviewCard({ data }: { data: Progress }) {
   const athlete = storedAthlete();
+  const [reminder, setReminder] = useState(reviewReminderEnabled);
+  const [denied, setDenied] = useState(false);
   if (!athlete) return null;
+  const screensOff = screensOffTime(athlete.wake_time, athlete.sleep_target_hours);
+  const when = reviewReminderTime(screensOff);
+
+  async function toggleReminder() {
+    if (reminder) {
+      await cancelWeeklyReview();
+    } else if (!(await scheduleWeeklyReview(screensOff))) {
+      setDenied(true);
+      return;
+    }
+    setDenied(false);
+    setReviewReminderEnabled(!reminder);
+    setReminder(!reminder);
+  }
+
   const today = isoDay();
   const review = weeklyReview(data, {
     today,
@@ -157,6 +183,11 @@ function ReviewCard({ data }: { data: Progress }) {
           </Row>
         ))}
       </View>
+      <Button tone="secondary" icon="bell"
+        label={reminder ? 'Desligar o lembrete de domingo'
+          : `Lembrar no domingo às ${String(when.hour).padStart(2, '0')}:${String(when.minute).padStart(2, '0')}`}
+        onPress={toggleReminder} />
+      {denied && <T variant="hint" color={colors.warning}>Permissão de notificação negada.</T>}
     </Panel>
   );
 }

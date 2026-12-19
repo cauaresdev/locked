@@ -1,10 +1,9 @@
-import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { api } from '../../api/client';
-import { isRejection } from '../../engine/deliver';
+import { api, isRejection } from '../../api/client';
 import type { Athlete, Routine, RoutineCheck, RoutineItem } from '../../api/types';
 import { GuidedRoutine } from '../../components/GuidedRoutine';
 import { Icon } from '../../components/Icon';
@@ -27,24 +26,21 @@ import {
   T,
   TextLink,
 } from '../../components/ui';
-import { parseTime } from '../../engine/format';
+import { parseTime } from '../../engine/day';
 import { useToday } from '../../hooks/useToday';
 import { routineSummary, SECTION_TITLE, withCheck } from '../../engine/routine';
-import { cancelRoutineReminders, requestNotificationPermission, scheduleRoutineReminders } from '../../notifications';
-import { refreshTrainingReminders } from '../../reminders';
+import { openKinetic } from '../../kinetic';
+import { reconcileRoutineReminders, setDailyReminder } from '../../notifications';
 import {
   cachedRoutine,
-  healthSyncEnabled,
   pendingRoutineChecks,
   removeRoutineCheck,
   queueRoutineCheck,
   routineRemindersEnabled,
-  setRoutineRemindersEnabled,
   storeAthlete,
   storedAthlete,
   storeRoutine,
-} from '../../storage/db';
-import { syncSteps } from '../../health';
+} from '../../storage';
 import { flushRoutine, withPendingChecks } from '../../sync';
 import { colors, radius, space, themed } from '../../theme';
 
@@ -59,8 +55,10 @@ function hours(h: number): string {
   return `${String(h).replace('.', ',')} h`;
 }
 
+// Moved from Kinetic: the habits of the day (morning, day, night), water and the guided evening routine.
+// The data stays in the shared backend, so what Kinetic ticks by itself (sleep, wake, fasted cardio, the
+// day's sets, supplements, steps from the watch) shows up here already done.
 export default function RoutineScreen() {
-  const router = useRouter();
   const [athlete, setAthlete] = useState<Athlete | null>(storedAthlete());
   const day = useToday();
   const [routine, setRoutine] = useState<Routine | null>(() => cachedRoutine(day));
@@ -84,10 +82,10 @@ export default function RoutineScreen() {
     const id = ++run.current;
     try {
       if (pendingRoutineChecks().length) await flushRoutine(athleteId);
-      const counted = healthSyncEnabled() ? await syncSteps(athleteId, day).catch(() => null) : null;
-      const r = counted ?? await api.routine(athleteId, day);
+      const r = await api.routine(athleteId, day);
       if (id !== run.current) return;
       show(r);
+      reconcileRoutineReminders(r.wake_time, r.screens_off, r.bedtime);
       setError(pendingRoutineChecks(day).length ? OFFLINE_TICKS : null);
     } catch {
       if (id === run.current) setError('Sem conexão: mostrando a última versão salva.');
@@ -100,7 +98,7 @@ export default function RoutineScreen() {
     }, [load]),
   );
 
-  if (!athlete) return <Redirect href="/onboarding" />;
+  if (!athlete) return <Redirect href="/login" />;
 
   async function set(item: RoutineItem, body: RoutineCheck) {
     if (!athleteId || !routine) return;
@@ -137,12 +135,9 @@ export default function RoutineScreen() {
       const r = await api.routine(athleteId, day);
       show(r);
       setError(null);
-      // New sleep target: bedtime and screens-off move, so do their reminders.
-      if (reminders) await scheduleRoutineReminders(a.wake_time, r.screens_off, r.bedtime);
-      if ('training_time' in body) {
-        if (a.training_time) await requestNotificationPermission();
-        await refreshTrainingReminders(a, day);
-      }
+      // New sleep target: bedtime and screens-off move, so do their reminders. A new training time
+      // reaches Kinetic's training reminders the next time Kinetic opens.
+      await reconcileRoutineReminders(a.wake_time, r.screens_off, r.bedtime);
     } catch {
       setError('Não salvou: sem conexão. Tente de novo quando a internet voltar.');
     }
@@ -150,13 +145,11 @@ export default function RoutineScreen() {
 
   async function toggleReminders() {
     if (!routine) return;
-    if (reminders) {
-      await cancelRoutineReminders();
-    } else if (!(await scheduleRoutineReminders(routine.wake_time, routine.screens_off, routine.bedtime))) {
+    const times = { wake: routine.wake_time, screensOff: routine.screens_off, bedtime: routine.bedtime };
+    if (!(await setDailyReminder('routine', !reminders, times))) {
       setError('Permissão de notificação negada.');
       return;
     }
-    setRoutineRemindersEnabled(!reminders);
     setReminders(!reminders);
   }
 
@@ -256,9 +249,9 @@ export default function RoutineScreen() {
                     <ListRow
                       title="Early Bird"
                       caption={athlete.early_bird_enabled
-                        ? `Alarme às ${athlete.wake_time} · cardio em jejum com a cinta`
-                        : 'Alarme desligado · configure o despertar e o cardio em jejum'}
-                      onPress={() => router.navigate('/early-bird')}
+                        ? `No Kinetic · alarme às ${athlete.wake_time} e cardio em jejum com a cinta`
+                        : 'No Kinetic · alarme desligado; configure o despertar e o cardio em jejum'}
+                      onPress={() => openKinetic('early-bird')}
                     />
                   )}
                 </Section>
@@ -269,8 +262,8 @@ export default function RoutineScreen() {
             <Section title="Lembretes">
               <Panel style={{ gap: space.md }}>
                 <T variant="hint">
-                  Água três vezes ao dia, telas desligadas às {routine.screens_off}, cama às {routine.bedtime} e a
-                  revisão da semana no domingo.
+                  Água três vezes ao dia, telas desligadas às {routine.screens_off} e cama às {routine.bedtime}. Se
+                  o horário de acordar mudar no Kinetic, os lembretes se ajustam quando você abrir o Batcomputer.
                 </T>
                 <Button tone={reminders ? 'secondary' : 'primary'} icon="bell"
                   label={reminders ? 'Desligar lembretes' : 'Ativar lembretes'} onPress={toggleReminders} />
@@ -286,7 +279,8 @@ export default function RoutineScreen() {
                     <TrainingTime value={athlete.training_time ?? null}
                       onSave={(t) => saveProfile({ training_time: t })} />
                     <T variant="hint">
-                      Nos dias de treino: aviso da refeição pré-treino 1 h 30 antes e do treino 15 min antes.
+                      Entra no plano do dia em Hoje. Os avisos de refeição pré-treino e de treino continuam no
+                      Kinetic e se ajustam quando ele abrir.
                     </T>
                   </View>
                   <View style={{ gap: space.sm }}>
@@ -298,7 +292,7 @@ export default function RoutineScreen() {
                       ))}
                     </Row>
                     <T variant="hint">
-                      Com a saúde ativa em Perfil, os passos vêm do relógio ou do celular e o item marca sozinho.
+                      Com a saúde ativa no Kinetic, os passos vêm do relógio e o item marca sozinho.
                     </T>
                   </View>
                   <View style={{ gap: space.sm }}>
@@ -311,7 +305,7 @@ export default function RoutineScreen() {
                     </Row>
                     <T variant="hint">
                       Acordando às {routine.wake_time}, a cama fica às {routine.bedtime}. O horário de acordar se
-                      ajusta no Early Bird.
+                      ajusta no Early Bird do Kinetic.
                     </T>
                   </View>
                   <View style={{ gap: space.sm }}>

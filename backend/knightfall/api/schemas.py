@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
-from .. import routine
+from .. import command, routine
 from ..catalog import EXERCISES
 from ..domain import Implement, Modality, OutModel, Tier
 from ..nutrition import Category, Dairy, Meal
@@ -571,3 +571,140 @@ class MeasurementSiteOut(OutModel):
 
 class MeasurementsOut(OutModel):
     sites: list[MeasurementSiteOut]
+
+
+# --- Batcomputer (command hub) -----------------------------------------------------
+
+HHMM_PATTERN = r"^([01]\d|2[0-3]):[0-5]\d$"
+HHMM = Annotated[str, Field(pattern=HHMM_PATTERN)]
+CommandText = Annotated[str, Field(min_length=1, max_length=80)]
+
+
+class FixedBlockIn(InModel):
+    id: uuid.UUID
+    title: CommandText
+    weekdays: list[Annotated[int, Field(ge=1, le=7)]] = Field(min_length=1, max_length=7)  # ISO: 1 = Monday
+    start: HHMM
+    end: HHMM
+
+    @model_validator(mode="after")
+    def _not_empty(self) -> FixedBlockIn:
+        if self.start == self.end:
+            raise ValueError("start and end must differ")
+        return self
+
+
+class FixedBlockOut(OutModel):
+    id: str
+    title: str
+    weekdays: list[int]
+    start: str
+    end: str
+
+
+class CommandBlockIn(InModel):
+    day: Day
+    title: CommandText
+    kind: command.BlockKind
+    minutes: int = Field(ge=5, le=600)
+    start: HHMM | None = None  # pinned; null = the app places it
+    position: int = Field(default=0, ge=0, le=1000)
+    status: command.BlockStatus = "planned"
+    done_minutes: int | None = Field(default=None, ge=0, le=600)
+    miss_reason: str | None = Field(default=None, max_length=200)
+    started_at: Instant | None = None
+    finished_at: Instant | None = None
+
+    @model_validator(mode="after")
+    def _consistent(self) -> CommandBlockIn:
+        if self.status == "partial" and self.done_minutes is None:
+            raise ValueError("a partial block needs done_minutes")
+        if self.status == "planned" and (self.done_minutes is not None or self.miss_reason):
+            raise ValueError("a planned block has no done_minutes or miss_reason yet")
+        return self
+
+
+class CommandBlockOut(OutModel):
+    id: str
+    day: date
+    title: str
+    kind: command.BlockKind
+    minutes: int
+    start: str | None
+    position: int
+    status: command.BlockStatus
+    done_minutes: int | None
+    miss_reason: str | None
+    started_at: datetime | None
+    finished_at: datetime | None
+
+
+class RuleIn(InModel):
+    id: uuid.UUID
+    trigger: str = Field(min_length=1, max_length=160)
+    action: str = Field(min_length=1, max_length=200)
+    active: bool = True
+
+
+class RuleOut(OutModel):
+    id: str
+    trigger: str
+    action: str
+    active: bool
+    uses: int
+    last_used_on: date | None
+
+
+class RuleUseIn(InModel):
+    day: Day
+
+
+class ChecklistIn(InModel):
+    items: list[Annotated[str, Field(min_length=1, max_length=80)]] = Field(max_length=command.MAX_CHECKLIST)
+
+
+class DebriefIn(InModel):
+    note: str | None = Field(default=None, max_length=500)
+    priorities: list[Annotated[str, Field(min_length=1, max_length=120)]] = Field(default=[], max_length=3)
+
+
+class DebriefOut(OutModel):
+    day: date
+    planned_minutes: int
+    done_minutes: int
+    completion: float | None
+    note: str | None
+    priorities: list[str]
+    closed_at: datetime
+
+
+class CommandDayOut(OutModel):
+    day: date
+    fixed: list[FixedBlockOut]  # this weekday's fixed blocks
+    blocks: list[CommandBlockOut]
+    rules: list[RuleOut]  # active ones, in order
+    checklist: list[str]
+    priorities: list[str]  # locked in the previous night's debrief
+    planned_minutes: int
+    done_minutes: int
+    debrief: DebriefOut | None
+
+
+class CommandHistoryDayOut(OutModel):
+    day: date
+    planned_minutes: int
+    done_minutes: int
+    completion: float | None
+    blocks: int
+    missed: int  # skipped or partial
+    closed: bool  # a debrief was written
+
+
+class MissReasonOut(OutModel):
+    reason: str
+    count: int
+
+
+class CommandHistoryOut(OutModel):
+    days: list[CommandHistoryDayOut]
+    reasons: list[MissReasonOut]  # most frequent first

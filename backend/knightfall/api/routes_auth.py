@@ -14,6 +14,11 @@ from ..db import (
     Athlete,
     AuthToken,
     BodyMeasurement,
+    CommandBlock,
+    CommandDebrief,
+    CommandFixedBlock,
+    CommandRule,
+    CommandSettings,
     EarlyBirdRun,
     ExercisePreference,
     FoodEntry,
@@ -105,7 +110,8 @@ def me(user: CurrentUser, s: Db) -> AthleteOut | None:
 # --- LGPD: data portability and erasure ------------------------------------------
 
 ATHLETE_TABLES = (SetLog, ReadinessEntry, TelemetrySample, FoodEntry, SupplementIntake, EarlyBirdRun, WeighIn,
-                  RoutineCheck, BodyMeasurement, ExercisePreference)
+                  RoutineCheck, BodyMeasurement, ExercisePreference, CommandFixedBlock, CommandBlock, CommandRule,
+                  CommandSettings, CommandDebrief)
 
 
 def _json(v) -> str:

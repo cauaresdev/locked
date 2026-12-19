@@ -14,7 +14,9 @@ import { DevicesProvider } from '../ble/devices';
 import { ToastHost } from '../components/Toast';
 import { Button, T } from '../components/ui';
 import { CuesProvider } from '../hooks/useCues';
-import { configureNotifications } from '../notifications';
+import { cancelLegacyRoutineReminders, configureNotifications, scheduleWeeklyReview } from '../notifications';
+import { screensOffTime } from '../engine/routine';
+import { reviewReminderEnabled, storedAthlete } from '../storage/db';
 import { applyScheme, colors, resolveScheme, space, subscribeTheme, themePreference } from '../theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -67,11 +69,20 @@ function RootLayout() {
     [router],
   );
 
-  // Tapping the wake alarm opens Early Bird; a routine reminder the routine; a training reminder Hoje.
+  // The routine moved to Batcomputer: its old daily reminders go, the Sunday review stays (never prompts here).
+  useEffect(() => {
+    cancelLegacyRoutineReminders();
+    const a = storedAthlete();
+    if (a && reviewReminderEnabled()) {
+      scheduleWeeklyReview(screensOffTime(a.wake_time, a.sleep_target_hours), false).catch(() => false);
+    }
+  }, []);
+
+  // Tapping the wake alarm opens Early Bird; a training reminder Hoje; the Sunday review Progresso.
   useEffect(() => {
     const sub = Notifications.addNotificationResponseReceivedListener((r) => {
       const route = r.notification.request.content.data?.route;
-      if (route === '/early-bird' || route === '/routine' || route === '/today' || route === '/progress') {
+      if (route === '/early-bird' || route === '/today' || route === '/progress') {
         router.push(route);
       }
     });

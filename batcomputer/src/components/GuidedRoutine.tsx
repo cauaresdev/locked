@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { clock } from '../engine/format';
+import { clock } from '../engine/day';
 import { EVENING_ROUTINE, positionAt, totalSeconds } from '../engine/guided';
-import { useComms } from '../hooks/useComms';
+import { useVoice } from '../hooks/useVoice';
 import { colors, radius, space, themed } from '../theme';
-import { ExerciseThumb } from './ExerciseDemo';
+import { ExerciseThumb } from './ExerciseThumb';
 import { Icon } from './Icon';
 import { Button, Dots, ProgressBar, T } from './ui';
 
@@ -16,7 +16,7 @@ const KEEP_AWAKE_TAG = 'guided-routine';
 
 /** Full-screen evening mobility + breathing, on a wall clock, with voice at every change. */
 export function GuidedRoutine({ visible, onClose, onDone }: { visible: boolean; onClose: () => void; onDone: () => void }) {
-  const comms = useComms();
+  const comms = useVoice();
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const said = useRef<string>('');

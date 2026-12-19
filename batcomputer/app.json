@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "Batcomputer",
+    "slug": "batcomputer",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "dev.knightfall.batcomputer"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#14171D"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "dev.knightfall.batcomputer",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "./plugins/withReleaseSigning",
+      [
+        "expo-splash-screen",
+        {
+          "imageWidth": 140,
+          "resizeMode": "contain",
+          "backgroundColor": "#0F0F11"
+        }
+      ],
+      "expo-sqlite",
+      [
+        "expo-notifications",
+        {
+          "color": "#E2D3B8"
+        }
+      ],
+      "expo-font",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ]
+    ],
+    "scheme": "batcomputer",
+    "backgroundColor": "#0F0F11",
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

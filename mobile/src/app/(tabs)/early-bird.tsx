@@ -12,8 +12,9 @@ import { Badge, Button, Panel, Row, ScreenHeader, T, TextLink } from '../../comp
 import { clock } from '../../engine/format';
 import { useComms } from '../../hooks/useComms';
 import { useToday } from '../../hooks/useToday';
-import { cancelEarlyBird, requestNotificationPermission, scheduleEarlyBird, scheduleRoutineReminders } from '../../notifications';
-import { routineRemindersEnabled, storeAthlete, storedAthlete, storeRoutine } from '../../storage/db';
+import { screensOffTime } from '../../engine/routine';
+import { cancelEarlyBird, requestNotificationPermission, scheduleEarlyBird, scheduleWeeklyReview } from '../../notifications';
+import { reviewReminderEnabled, storeAthlete, storedAthlete } from '../../storage/db';
 import { flushTelemetry } from '../../sync';
 import { colors, space, themed } from '../../theme';
 
@@ -135,11 +136,10 @@ export default function EarlyBirdScreen() {
       else await cancelEarlyBird();
       storeAthlete(a);
       setAthlete(a);
-      if (routineRemindersEnabled() && wake !== athlete.wake_time) {
-        // Bedtime follows the wake time: move the routine's screens-off and bedtime reminders with it.
-        const r = await api.routine(a.id, day);
-        storeRoutine(r);
-        await scheduleRoutineReminders(a.wake_time, r.screens_off, r.bedtime);
+      if (reviewReminderEnabled() && wake !== athlete.wake_time) {
+        // Screens off follows the wake time, and the Sunday review comes before it. Batcomputer moves
+        // its own routine reminders the next time it opens.
+        await scheduleWeeklyReview(screensOffTime(a.wake_time, a.sleep_target_hours), false);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Falha ao salvar');
@@ -167,7 +167,7 @@ export default function EarlyBirdScreen() {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} tintColor={colors.textMuted} />}
       >
-        <TextLink label="‹ Rotina" onPress={() => router.navigate('/routine')} accessibilityLabel="Voltar para a Rotina" />
+        <TextLink label="‹ Hoje" onPress={() => router.navigate('/today')} accessibilityLabel="Voltar para Hoje" />
         <ScreenHeader overline="Gotham Early Bird" title="Manhã"
           right={eb && eb.streak > 0 ? <Badge label={`${eb.streak} ${eb.streak === 1 ? 'dia' : 'dias'} em sequência`} /> : undefined} />
 
