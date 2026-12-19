@@ -11,7 +11,10 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#14171D"
+        "backgroundColor": "#14171D",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "dev.knightfall.batcomputer",
@@ -29,6 +32,7 @@
       [
         "expo-splash-screen",
         {
+          "image": "./assets/splash-icon.png",
           "imageWidth": 140,
           "resizeMode": "contain",
           "backgroundColor": "#0F0F11"
@@ -61,6 +65,7 @@
     "backgroundColor": "#0F0F11",
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "icon": "./assets/icon.png"
   }
 }
