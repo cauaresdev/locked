@@ -248,6 +248,89 @@ class WeighIn(Base):
     source: Mapped[str] = mapped_column(String(16), default="manual")
 
 
+# --- Batcomputer (the day's command hub) -------------------------------------------------
+# Batcomputer reads Kinetic's data (profile, routine, sessions) and stores only what is its own:
+# the week's fixed blocks, the day's variable blocks, "if X, then Y" rules, the focus checklist
+# and the night debrief. Ids are client-generated UUIDs, so offline retries are idempotent.
+
+
+class CommandFixedBlock(Base):
+    """A block that repeats every week on the same weekdays (classes, commute, work)."""
+
+    __tablename__ = "command_fixed_blocks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    athlete_id: Mapped[str] = mapped_column(ForeignKey("athletes.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(80))
+    weekdays: Mapped[str] = mapped_column(String(13))  # ISO weekdays, comma-separated: "1,3,5" = Mon, Wed, Fri
+    start: Mapped[str] = mapped_column(String(5))  # HH:MM local
+    end: Mapped[str] = mapped_column(String(5))  # HH:MM local; before start = crosses midnight
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class CommandBlock(Base):
+    """A variable block of one day (study, a task): planned, then done, partly done or skipped."""
+
+    __tablename__ = "command_blocks"
+    __table_args__ = (Index("ix_command_blocks_athlete_day", "athlete_id", "day"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    athlete_id: Mapped[str] = mapped_column(ForeignKey("athletes.id", ondelete="CASCADE"))
+    day: Mapped[date] = mapped_column(Date)
+    title: Mapped[str] = mapped_column(String(80))
+    kind: Mapped[str] = mapped_column(String(16))
+    minutes: Mapped[int] = mapped_column(Integer)
+    start: Mapped[str | None] = mapped_column(String(5), nullable=True)  # pinned time; NULL = placed by the app
+    position: Mapped[int] = mapped_column(Integer, default=0)  # priority order for placing
+    status: Mapped[str] = mapped_column(String(12), default="planned")
+    done_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    miss_reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class CommandRule(Base):
+    """An implementation intention: "if <trigger>, then <action>", with how often it was used."""
+
+    __tablename__ = "command_rules"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    athlete_id: Mapped[str] = mapped_column(ForeignKey("athletes.id", ondelete="CASCADE"), index=True)
+    trigger: Mapped[str] = mapped_column(String(160))
+    action: Mapped[str] = mapped_column(String(200))
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    uses: Mapped[int] = mapped_column(Integer, default=0)
+    last_used_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class CommandSettings(Base):
+    """Per-athlete Batcomputer settings. A NULL checklist means the default one."""
+
+    __tablename__ = "command_settings"
+
+    athlete_id: Mapped[str] = mapped_column(ForeignKey("athletes.id", ondelete="CASCADE"), primary_key=True)
+    checklist: Mapped[str | None] = mapped_column(String(1000), nullable=True)  # JSON list of strings
+
+
+class CommandDebrief(Base):
+    """The night debrief of one day: planned vs. done and tomorrow's three priorities."""
+
+    __tablename__ = "command_debriefs"
+
+    athlete_id: Mapped[str] = mapped_column(ForeignKey("athletes.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    planned_minutes: Mapped[int] = mapped_column(Integer)
+    done_minutes: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    priority_1: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    priority_2: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    priority_3: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    closed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 def normalize_url(url: str) -> str:
     """Hosts hand out `postgres://` or `postgresql://` URLs; SQLAlchemy needs the psycopg (v3) driver named."""
     for scheme in ("postgres://", "postgresql://"):

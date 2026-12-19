@@ -56,6 +56,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/athletes/{athlete_id}/command-checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Checklist
+         * @description An empty list is kept as empty (no checklist before a block); it does not bring the default back.
+         */
+        put: operations["put_checklist_athletes__athlete_id__command_checklist_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/athletes/{athlete_id}/command-fixed-blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Fixed */
+        get: operations["get_fixed_athletes__athlete_id__command_fixed_blocks_get"];
+        /**
+         * Put Fixed
+         * @description Replaces the whole list (it is short and edited as one screen).
+         */
+        put: operations["put_fixed_athletes__athlete_id__command_fixed_blocks_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/athletes/{athlete_id}/command-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get History
+         * @description Planned vs. executed per day (oldest first) and the most common reasons for missed blocks.
+         */
+        get: operations["get_history_athletes__athlete_id__command_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/athletes/{athlete_id}/command-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rules */
+        get: operations["get_rules_athletes__athlete_id__command_rules_get"];
+        /**
+         * Put Rules
+         * @description Replaces the list in this order. Rules that stay keep how often they were used.
+         */
+        put: operations["put_rules_athletes__athlete_id__command_rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/athletes/{athlete_id}/command-rules/{rule_id}/use": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use Rule
+         * @description The rule's trigger happened and the athlete followed it: counted for the debrief.
+         */
+        post: operations["use_rule_athletes__athlete_id__command_rules__rule_id__use_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/athletes/{athlete_id}/command/blocks/{block_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Block
+         * @description Create or replace a block (the id comes from the app, so a retried request lands on the same row).
+         */
+        put: operations["put_block_athletes__athlete_id__command_blocks__block_id__put"];
+        post?: never;
+        /**
+         * Delete Block
+         * @description Idempotent: deleting a block that is already gone is fine (an offline retry).
+         */
+        delete: operations["delete_block_athletes__athlete_id__command_blocks__block_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/athletes/{athlete_id}/command/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Day
+         * @description Everything Batcomputer stores for one day. Kinetic's own data (wake, training, routine) is read
+         *     from its routes; the app puts the two together.
+         */
+        get: operations["get_day_athletes__athlete_id__command__day__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/athletes/{athlete_id}/command/{day}/debrief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Debrief
+         * @description Closes the day: the planned and executed minutes are taken from the blocks as they stand now,
+         *     and the priorities become the next day's briefing. Writing it again replaces it.
+         */
+        put: operations["put_debrief_athletes__athlete_id__command__day__debrief_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/athletes/{athlete_id}/cycle/missed": {
         parameters: {
             query?: never;
@@ -915,6 +1083,135 @@ export interface components {
          * @enum {string}
          */
         Category: "carb" | "protein" | "veg" | "fat" | "supplement";
+        /** ChecklistIn */
+        ChecklistIn: {
+            /** Items */
+            items: string[];
+        };
+        /** CommandBlockIn */
+        CommandBlockIn: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Done Minutes */
+            done_minutes?: number | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "study" | "work" | "task" | "training" | "rest" | "other";
+            /** Minutes */
+            minutes: number;
+            /** Miss Reason */
+            miss_reason?: string | null;
+            /**
+             * Position
+             * @default 0
+             */
+            position?: number;
+            /** Start */
+            start?: string | null;
+            /** Started At */
+            started_at?: string | null;
+            /**
+             * Status
+             * @default planned
+             * @enum {string}
+             */
+            status?: "planned" | "done" | "partial" | "skipped";
+            /** Title */
+            title: string;
+        };
+        /** CommandBlockOut */
+        CommandBlockOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Done Minutes */
+            done_minutes: number | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "study" | "work" | "task" | "training" | "rest" | "other";
+            /** Minutes */
+            minutes: number;
+            /** Miss Reason */
+            miss_reason: string | null;
+            /** Position */
+            position: number;
+            /** Start */
+            start: string | null;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "done" | "partial" | "skipped";
+            /** Title */
+            title: string;
+        };
+        /** CommandDayOut */
+        CommandDayOut: {
+            /** Blocks */
+            blocks: components["schemas"]["CommandBlockOut"][];
+            /** Checklist */
+            checklist: string[];
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            debrief: components["schemas"]["DebriefOut"] | null;
+            /** Done Minutes */
+            done_minutes: number;
+            /** Fixed */
+            fixed: components["schemas"]["FixedBlockOut"][];
+            /** Planned Minutes */
+            planned_minutes: number;
+            /** Priorities */
+            priorities: string[];
+            /** Rules */
+            rules: components["schemas"]["RuleOut"][];
+        };
+        /** CommandHistoryDayOut */
+        CommandHistoryDayOut: {
+            /** Blocks */
+            blocks: number;
+            /** Closed */
+            closed: boolean;
+            /** Completion */
+            completion: number | null;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Done Minutes */
+            done_minutes: number;
+            /** Missed */
+            missed: number;
+            /** Planned Minutes */
+            planned_minutes: number;
+        };
+        /** CommandHistoryOut */
+        CommandHistoryOut: {
+            /** Days */
+            days: components["schemas"]["CommandHistoryDayOut"][];
+            /** Reasons */
+            reasons: components["schemas"]["MissReasonOut"][];
+        };
         /** Credentials */
         Credentials: {
             /**
@@ -935,6 +1232,39 @@ export interface components {
          * @enum {string}
          */
         Dairy: "none" | "traces" | "contains" | "isolate";
+        /** DebriefIn */
+        DebriefIn: {
+            /** Note */
+            note?: string | null;
+            /**
+             * Priorities
+             * @default []
+             */
+            priorities?: string[];
+        };
+        /** DebriefOut */
+        DebriefOut: {
+            /**
+             * Closed At
+             * Format: date-time
+             */
+            closed_at: string;
+            /** Completion */
+            completion: number | null;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Done Minutes */
+            done_minutes: number;
+            /** Note */
+            note: string | null;
+            /** Planned Minutes */
+            planned_minutes: number;
+            /** Priorities */
+            priorities: string[];
+        };
         /** DietDayOut */
         DietDayOut: {
             /**
@@ -1005,6 +1335,35 @@ export interface components {
             replacement_id: string;
             /** Replacement Name */
             replacement_name: string;
+        };
+        /** FixedBlockIn */
+        FixedBlockIn: {
+            /** End */
+            end: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Start */
+            start: string;
+            /** Title */
+            title: string;
+            /** Weekdays */
+            weekdays: number[];
+        };
+        /** FixedBlockOut */
+        FixedBlockOut: {
+            /** End */
+            end: string;
+            /** Id */
+            id: string;
+            /** Start */
+            start: string;
+            /** Title */
+            title: string;
+            /** Weekdays */
+            weekdays: number[];
         };
         /** FoodEntryIn */
         FoodEntryIn: {
@@ -1158,6 +1517,13 @@ export interface components {
         MeasurementsOut: {
             /** Sites */
             sites: components["schemas"]["MeasurementSiteOut"][];
+        };
+        /** MissReasonOut */
+        MissReasonOut: {
+            /** Count */
+            count: number;
+            /** Reason */
+            reason: string;
         };
         /** MissedOut */
         MissedOut: {
@@ -1515,6 +1881,46 @@ export interface components {
             water_target_ml: number;
             /** Week */
             week: components["schemas"]["RoutineDayOut"][];
+        };
+        /** RuleIn */
+        RuleIn: {
+            /** Action */
+            action: string;
+            /**
+             * Active
+             * @default true
+             */
+            active?: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Trigger */
+            trigger: string;
+        };
+        /** RuleOut */
+        RuleOut: {
+            /** Action */
+            action: string;
+            /** Active */
+            active: boolean;
+            /** Id */
+            id: string;
+            /** Last Used On */
+            last_used_on: string | null;
+            /** Trigger */
+            trigger: string;
+            /** Uses */
+            uses: number;
+        };
+        /** RuleUseIn */
+        RuleUseIn: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
         };
         /** SampleIn */
         SampleIn: {
@@ -1936,6 +2342,377 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArmorLoadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_checklist_athletes__athlete_id__command_checklist_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                athlete_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_fixed_athletes__athlete_id__command_fixed_blocks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                athlete_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedBlockOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_fixed_athletes__athlete_id__command_fixed_blocks_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                athlete_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixedBlockIn"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedBlockOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_history_athletes__athlete_id__command_history_get: {
+        parameters: {
+            query: {
+                until: string;
+                days?: number;
+            };
+            header?: never;
+            path: {
+                athlete_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandHistoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rules_athletes__athlete_id__command_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                athlete_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_rules_athletes__athlete_id__command_rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                athlete_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleIn"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_rule_athletes__athlete_id__command_rules__rule_id__use_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+                athlete_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleUseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_block_athletes__athlete_id__command_blocks__block_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                block_id: string;
+                athlete_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandBlockIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandBlockOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_block_athletes__athlete_id__command_blocks__block_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                block_id: string;
+                athlete_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_day_athletes__athlete_id__command__day__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+                athlete_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandDayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_debrief_athletes__athlete_id__command__day__debrief_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+                athlete_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DebriefIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebriefOut"];
                 };
             };
             /** @description Validation Error */
